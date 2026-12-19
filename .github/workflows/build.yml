@@ -6,7 +6,7 @@ on:
 
 jobs:
   core:
-    russ-on: ubuntu-24.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Portable core tests
