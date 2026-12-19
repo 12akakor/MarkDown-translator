@@ -20,6 +20,8 @@
 
 #include <string>
 
+#include "document_cases.h"
+
 static const uint32 kMarkdownFormat = 'MDWN';
 static const uint32 kHtmlFormat = 'HTML';
 
@@ -119,6 +121,105 @@ CheckRunFace(const text_run_array* runs, const std::string& text,
 		return;
 	}
 	Check((run->font.Face() & face) != 0, what);
+}
+
+
+static void
+CheckDocument(bool condition, const std::string& name, const char* what)
+{
+	if (condition)
+		return;
+	sFailures++;
+	fprintf(stderr, "FAIL: %s: %s\n", name.c_str(), what);
+}
+
+
+static bool
+ReadDocumentFile(const std::string& path, std::string& data)
+{
+	FILE* file = fopen(path.c_str(), "rb");
+	if (file == NULL)
+		return false;
+
+	char buffer[4096];
+	size_t count;
+	while ((count = fread(buffer, 1, sizeof(buffer), file)) > 0)
+		data.append(buffer, count);
+
+	bool ok = ferror(file) == 0;
+	fclose(file);
+	return ok;
+}
+
+
+static void
+TestDocuments(BTranslatorRoster& roster)
+{
+	for (const char* testCase : kDocumentCases) {
+		std::string name(testCase);
+		std::string base = "tests/documents/" + name;
+		std::string markdown;
+		std::string expectedText;
+		std::string expectedHtml;
+
+		if (!ReadDocumentFile(base + ".md", markdown)) {
+			CheckDocument(false, name, "read Markdown input");
+			continue;
+		}
+		if (!ReadDocumentFile(base + ".txt", expectedText)) {
+			CheckDocument(false, name, "read expected text output");
+			continue;
+		}
+		if (!ReadDocumentFile(base + ".html", expectedHtml)) {
+			CheckDocument(false, name, "read expected HTML output");
+			continue;
+		}
+
+		BMallocIO input;
+		Fill(input, markdown);
+		translator_info documentInfo;
+		status_t status = roster.Identify(&input, NULL, &documentInfo, 0, NULL,
+			0);
+		CheckDocument(status == B_OK && documentInfo.type == kMarkdownFormat,
+			name, "document identified as Markdown");
+		if (status != B_OK)
+			continue;
+
+		input.Seek(0, SEEK_SET);
+		BMallocIO textOutput;
+		status = roster.Translate(&input, &documentInfo, NULL, &textOutput,
+			B_TRANSLATOR_TEXT);
+		CheckDocument(status == B_OK, name, "Translate to TEXT succeeds");
+		if (status == B_OK) {
+			std::string actual(static_cast<const char*>(textOutput.Buffer()),
+				textOutput.BufferLength());
+			CheckText(actual, expectedText, (name + " TEXT output").c_str());
+		}
+
+		input.Seek(0, SEEK_SET);
+		BMallocIO htmlOutput;
+		status = roster.Translate(&input, &documentInfo, NULL, &htmlOutput,
+			kHtmlFormat);
+		CheckDocument(status == B_OK, name, "Translate to HTML succeeds");
+		if (status == B_OK) {
+			std::string actual(static_cast<const char*>(htmlOutput.Buffer()),
+				htmlOutput.BufferLength());
+			CheckText(actual, expectedHtml, (name + " HTML output").c_str());
+		}
+
+		BMallocIO styledInput;
+		Fill(styledInput, markdown);
+		BTextView* view = new BTextView(BRect(0, 0, 600, 400),
+			"markdown-document-test", BRect(0, 0, 600, 400), B_FOLLOW_NONE);
+		status = BTranslationUtils::GetStyledText(&styledInput, view, &roster);
+		CheckDocument(status == B_OK, name, "GetStyledText succeeds");
+		if (status == B_OK) {
+			std::string actual(view->Text(), view->TextLength());
+			CheckText(actual, expectedText,
+				(name + " STXT/StyledEdit output").c_str());
+		}
+		delete view;
+	}
 }
 
 
@@ -398,6 +499,8 @@ TestRoster(BTranslatorRoster& roster, const char* path)
 	std::string viewText(textView->Text(), textView->TextLength());
 	CheckText(viewText, expected, "StyledEdit reads the rendered text");
 	delete textView;
+
+	TestDocuments(roster);
 }
 
 

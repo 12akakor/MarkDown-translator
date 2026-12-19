@@ -28,6 +28,7 @@ CORE_OBJS := $(patsubst src/%.cpp,obj/core/%.o,$(CORE_SRCS))
 MD4C_OBJS := $(patsubst $(MD4C_DIR)/%.c,obj/core/md4c/%.o,$(MD4C_SRCS))
 ADDON_OBJS := $(patsubst src/%.cpp,obj/addon/%.o,$(ADDON_SRCS))
 TEST_BIN := obj/core/core_test
+DOCUMENT_TEST_BIN := obj/core/document_test
 TRANSLATOR_TEST_BIN := obj/tests/translator_test
 
 obj/core/%.o: src/%.cpp
@@ -43,6 +44,14 @@ obj/core/core_test.o: tests/core_test.cpp
 	$(CXX) $(CXXFLAGS) $(addprefix -I,$(INCLUDES)) -MMD -MP -c $< -o $@
 
 $(TEST_BIN): $(CORE_OBJS) $(MD4C_OBJS) obj/core/core_test.o
+	@mkdir -p $(dir $@)
+	$(CXX) $(LDFLAGS) $^ -o $@
+
+obj/core/document_test.o: tests/document_test.cpp tests/document_cases.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(addprefix -I,$(INCLUDES)) -MMD -MP -c $< -o $@
+
+$(DOCUMENT_TEST_BIN): $(CORE_OBJS) $(MD4C_OBJS) obj/core/document_test.o
 	@mkdir -p $(dir $@)
 	$(CXX) $(LDFLAGS) $^ -o $@
 
@@ -62,7 +71,7 @@ $(NAME): $(ADDON_OBJS) $(CORE_OBJS) $(MD4C_OBJS) $(RDEF)
 	rc -o obj/$(NAME).rsrc $(RDEF)
 	xres -o $@ obj/$(NAME).rsrc
 
-obj/tests/translator_test.o: tests/translator_test.cpp
+obj/tests/translator_test.o: tests/translator_test.cpp tests/document_cases.h
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(addprefix -I,$(INCLUDES)) -MMD -MP -c $< -o $@
 
@@ -70,8 +79,9 @@ $(TRANSLATOR_TEST_BIN): obj/tests/translator_test.o
 	@mkdir -p $(dir $@)
 	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
 
-test: $(TEST_BIN) $(TRANSLATOR_TEST_BIN)
+test: $(TEST_BIN) $(DOCUMENT_TEST_BIN) $(TRANSLATOR_TEST_BIN)
 	./$(TEST_BIN)
+	./$(DOCUMENT_TEST_BIN)
 	./$(TRANSLATOR_TEST_BIN) ./$(NAME)
 
 install: all
@@ -80,8 +90,9 @@ install: all
 else
 all: check-platform
 
-test: $(TEST_BIN)
+test: $(TEST_BIN) $(DOCUMENT_TEST_BIN)
 	./$(TEST_BIN)
+	./$(DOCUMENT_TEST_BIN)
 endif
 
 check-platform:
@@ -94,7 +105,7 @@ else
 endif
 
 -include $(CORE_OBJS:.o=.d) $(MD4C_OBJS:.o=.d) $(ADDON_OBJS:.o=.d)
--include obj/core/core_test.d obj/tests/translator_test.d
+-include obj/core/core_test.d obj/core/document_test.d obj/tests/translator_test.d
 
 clean:
 	rm -rf obj $(NAME)

@@ -37,14 +37,20 @@ On Haiku R1/beta6 (or RenkuOS):
 ```sh
 pkgman install -y gcc make haiku_devel
 make          # builds ./MarkdownTranslator and the test binaries
-make test     # portable core tests + translator add-on test
+make test     # portable core/document tests + translator add-on test
 ```
 
-On any other OS only the portable core tests can be built and run:
+On any other OS only the portable tests can be built and run:
 
 ```sh
-make test     # builds and runs tests/core_test.cpp with g++/gcc
+make test     # builds and runs tests/core_test.cpp and tests/document_test.cpp
 ```
+
+The document fixtures in `tests/documents/` hold Markdown inputs with golden
+`.txt` and `.html` outputs. `document_test` verifies the portable renderer
+against them before and after; on Haiku, `translator_test` also translates each
+fixture through the add-on and checks TEXT, HTML and STXT/StyledEdit output
+against the same golden files.
 
 `make` without `test` refuses to build the add-on on non-Haiku systems.
 
@@ -89,7 +95,9 @@ add-on, README, LICENSE and the md4c license.
 - `src/MarkdownCore.{h,cpp}` — portable Markdown to text/runs/HTML core.
 - `src/MarkdownTranslator.{h,cpp}` — `BTranslator` add-on and STXT writer.
 - `tests/core_test.cpp` — portable core checks.
-- `tests/translator_test.cpp` — Haiku add-on, roster and STXT checks.
+- `tests/document_test.cpp` — golden-document before/after checks.
+- `tests/documents/` — Markdown fixtures with expected `.txt` and `.html`.
+- `tests/translator_test.cpp` — Haiku add-on, roster, STXT and fixture checks.
 - `third_party/md4c/` — vendored md4c v0.6.0.
 
 ## License
