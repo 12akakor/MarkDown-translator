@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    russ-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Portable core tests
+        run: make test
+
+  haiku:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test and package on Haiku R1/beta6
+        uses: cross-platform-actions/action@v1.6.0
+        with:
+          operating_system: haiku
+          version: r1beta6
+          architecture: x86-64
+          memory: 4G
+          cpu_count: 4
+          shell: bash
+          run: |
+            pkgman install -y gcc make haiku_devel
+            make
+            make test
+            sh packaging/build-hpkg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markdown-translator-hpkg
+          path: '*.hpkg'
