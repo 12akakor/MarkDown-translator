@@ -30,7 +30,6 @@ const uint32_t kParserFlags = MD_FLAG_TABLES | MD_FLAG_STRIKETHROUGH
 
 const size_t kSniffLimit = 64 * 1024;
 
-const Color kDefaultColor = { 0, 0, 0, 255 };
 const Color kLinkColor = { 0, 0, 204, 255 };
 const float kHeadingScale[6] = { 2.0f, 1.6f, 1.35f, 1.15f, 1.05f, 1.0f };
 
@@ -232,7 +231,7 @@ Style
 Builder::CurrentStyle() const
 {
 	Style style;
-	if (fStrong > 0 || fHeadingLevel > 0)
+	if (fStrong > 0 || fHeadingLevel > 0 || fInTableHeader)
 		style.flags |= kStyleBold;
 	if (fEmphasis > 0 || fQuoteDepth > 0)
 		style.flags |= kStyleItalic;
