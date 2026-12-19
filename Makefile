@@ -5,6 +5,8 @@
 #   make install  -> copies the add-on to your user translators folder
 #   sh packaging/build-hpkg.sh -> builds the .hpkg (on Haiku R1/beta6)
 
+.DEFAULT_GOAL := all
+
 NAME     := MarkdownTranslator
 RDEF     := src/MarkdownTranslator.rdef
 CC       ?= gcc
