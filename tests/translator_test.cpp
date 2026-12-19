@@ -134,6 +134,21 @@ TestRoster(BTranslatorRoster& roster, const char* path)
 	int32 count = 0;
 	status = roster.GetAllTranslators(&ids, &count);
 	Check(status == B_OK, "GetAllTranslators succeeds");
+	if (count != 1 || ids == NULL) {
+		fprintf(stderr, "debug: dir=%s status=%d count=%d\n",
+			directory.c_str(), (int)status, (int)count);
+		for (int32 i = 0; ids != NULL && i < count; i++) {
+			const char* debugName = NULL;
+			const char* debugInfoText = NULL;
+			int32 debugVersion = 0;
+			roster.GetTranslatorInfo(ids[i], &debugName, &debugInfoText,
+				&debugVersion);
+			fprintf(stderr, "debug: id=%lu name=%s info=%s\n",
+				(unsigned long)ids[i],
+				debugName != NULL ? debugName : "(null)",
+				debugInfoText != NULL ? debugInfoText : "(null)");
+		}
+	}
 	Check(count == 1 && ids != NULL, "one translator in the add-on");
 	if (status != B_OK || count != 1 || ids == NULL) {
 		delete[] ids;
