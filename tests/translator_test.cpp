@@ -122,11 +122,26 @@ CheckRunFace(const text_run_array* runs, const std::string& text,
 }
 
 
+static std::string
+DirectoryOf(const char* path)
+{
+	std::string directory(path);
+	size_t slash = directory.find_last_of('/');
+	if (slash == std::string::npos)
+		return ".";
+	if (slash == 0)
+		return "/";
+	return directory.substr(0, slash);
+}
+
+
 static void
 TestRoster(BTranslatorRoster& roster, const char* path)
 {
-	status_t status = roster.AddTranslators(path);
-	Check(status == B_OK, "AddTranslators(path) succeeds");
+	// AddTranslators() takes a directory, not the add-on file itself.
+	std::string directory = DirectoryOf(path);
+	status_t status = roster.AddTranslators(directory.c_str());
+	Check(status == B_OK, "AddTranslators(directory) succeeds");
 	if (status != B_OK)
 		return;
 
